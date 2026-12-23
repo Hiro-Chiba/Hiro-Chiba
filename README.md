@@ -10,9 +10,7 @@ I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in Typ
 
 A terminal file browser that previews code, images, and PDFs next to your files, with Git status and project search. It needs no configuration.
 
-```sh
-cargo install fileview --locked
-```
+`cargo install fileview --locked`
 
 <br clear="both"><br>
 
@@ -22,9 +20,7 @@ cargo install fileview --locked
 
 A Pomodoro timer that sits beside your editor, either as a big clock or a single line. Focus history stays on your machine.
 
-```sh
-cargo install tomatui --locked
-```
+`cargo install tomatui --locked`
 
 <br clear="both">
 
