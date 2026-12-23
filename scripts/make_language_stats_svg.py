@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the animated terminal panel that reports language usage."""
+"""Build the language panel, drawn as a grid of pixels."""
 
 from __future__ import annotations
 
@@ -11,23 +11,25 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from xml.sax.saxutils import escape
 
+from lettering import draw, measure
 from profile_art_config import DEFAULT_CONFIG, load_config, project_path
 
 GRAPHQL_URL = "https://api.github.com/graphql"
 FETCH_ATTEMPTS = 3
-LOOP_DURATION = 16.0
-FADE_START = 0.9
-WIDTH = 860
-PANEL_TOP = 32
-GLYPH = 7.5  # advance width of the 12.5px monospace face
-FALLBACK_COLOR = "#7D8590"
 REPOSITORY_PAGE = 100
 
-# Cleared by --static so a still frame can be inspected.
-ANIMATE = True
+BACKGROUND, INK, MUTED = "#0D1117", "#F0F6FC", "#9AA4AF"
+# Ordered from most to least used. The last shade is for everything else.
+SHADES = ("#2F81FF", "#74ADFF", "#B5D3FF", "#F0F6FC", "#A9B4C0", "#6E7985", "#39424D")
+WIDTH, HEIGHT, MARGIN = 1200, 372, 48
+COLUMNS, ROWS, PITCH, PIXEL = 92, 12, 12, 9
+GRID_TOP = 48
+GRID_WIDTH = (COLUMNS - 1) * PITCH + PIXEL
+NAME_SIZE, SHARE_SIZE, SWATCH = 20, 34, 22
+JST = timezone(timedelta(hours=9))
 
 QUERY = """
 query($login: String!, $page: Int!) {
@@ -37,7 +39,7 @@ query($login: String!, $page: Int!) {
       nodes {
         isPrivate
         languages(first: 12, orderBy: {field: SIZE, direction: DESC}) {
-          edges { size node { name color } }
+          edges { size node { name } }
         }
       }
     }
@@ -49,7 +51,6 @@ query($login: String!, $page: Int!) {
 @dataclass(frozen=True)
 class Language:
     name: str
-    color: str
     size: int
     share: float
 
@@ -61,7 +62,6 @@ class Report:
     private: int
     total: int
     stamp: str
-    user: str
 
 
 def human_size(value: int) -> str:
@@ -88,7 +88,7 @@ def github_token() -> str:
     return result.stdout.strip()
 
 
-def fetch_languages(user: str, token: str) -> tuple[dict[str, int], dict[str, str], int, int]:
+def fetch_languages(user: str, token: str) -> tuple[dict[str, int], int, int]:
     request = urllib.request.Request(
         GRAPHQL_URL,
         data=json.dumps(
@@ -133,19 +133,17 @@ def fetch_languages(user: str, token: str) -> tuple[dict[str, int], dict[str, st
             "fetched in one page; the query needs pagination before it stays accurate"
         )
     sizes: dict[str, int] = {}
-    colors: dict[str, str] = {}
     private = 0
     for node in nodes:
         private += bool(node["isPrivate"])
         for edge in node["languages"]["edges"]:
             name = edge["node"]["name"]
             sizes[name] = sizes.get(name, 0) + int(edge["size"])
-            colors[name] = edge["node"]["color"] or FALLBACK_COLOR
-    return sizes, colors, len(nodes) - private, private
+    return sizes, len(nodes) - private, private
 
 
 def rank_languages(
-    sizes: dict[str, int], colors: dict[str, str], excluded: set[str], top: int
+    sizes: dict[str, int], excluded: set[str], top: int
 ) -> tuple[list[Language], int]:
     kept = {name: size for name, size in sizes.items() if name not in excluded}
     total = sum(kept.values())
@@ -153,155 +151,79 @@ def rank_languages(
         raise RuntimeError("No language data left after applying the exclusion list")
     ordered = sorted(kept.items(), key=lambda item: item[1], reverse=True)[:top]
     return [
-        Language(name, colors[name], size, size / total) for name, size in ordered
+        Language(name, size, size / total) for name, size in ordered
     ], total
 
 
-def loop_animation(reveal: float, hold: float = 0.02) -> str:
-    """Fade a group in at `reveal` and out with the rest of the panel."""
-    if not ANIMATE:
-        return ""
-    return (
-        f'<animate attributeName="opacity" values="0;0;1;1;0" '
-        f'keyTimes="0;{reveal:.5f};{min(reveal + hold, FADE_START):.5f};{FADE_START};1" '
-        f'dur="{LOOP_DURATION:g}s" repeatCount="indefinite"/>'
+def pixel_counts(shares: list[float]) -> list[int]:
+    """Split the grid by share, giving leftover pixels to the largest remainders."""
+    pixels = COLUMNS * ROWS
+    exact = [share * pixels for share in shares]
+    counts = [int(value) for value in exact]
+    by_remainder = sorted(
+        range(len(exact)), key=lambda i: exact[i] - counts[i], reverse=True
     )
+    for index in by_remainder[: pixels - sum(counts)]:
+        counts[index] += 1
+    return counts
 
 
-def prompt_line(y: int, command: str, reveal: float = 0.02) -> str:
-    """The typed command, followed by a cursor that keeps blinking."""
-    cursor_x = 40 + (len(command) + 3) * GLYPH
-    blink = (
-        '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" '
-        'dur="1.06s" repeatCount="indefinite"/>'
-        if ANIMATE
-        else ""
-    )
-    return (
-        f'  <g opacity="1"><text class="prompt" x="40" y="{y}">'
-        f'<tspan class="accent">$</tspan> {escape(command)}</text>'
-        f'<rect x="{cursor_x:.1f}" y="{y - 11}" width="8" height="14" fill="#39D353" '
-        f'opacity="1">{blink}</rect>'
-        f"{loop_animation(reveal)}</g>"
-    )
-
-
-def panel_chrome(height: int, command: str, user: str) -> str:
-    return f"""  <rect width="{WIDTH}" height="{height}" rx="12" fill="url(#panel-bg)"/>
-  <rect x=".5" y=".5" width="{WIDTH - 1}" height="{height - 1}" rx="12" fill="none" stroke="#30363D"/>
-  <line x1="0" y1="{PANEL_TOP}" x2="{WIDTH}" y2="{PANEL_TOP}" stroke="#30363D"/>
-  <circle cx="20" cy="16" r="5" fill="#FF5F56"/>
-  <circle cx="36" cy="16" r="5" fill="#FFBD2E"/>
-  <circle cx="52" cy="16" r="5" fill="#27C93F"/>
-  <text x="{WIDTH / 2:g}" y="20" fill="#7D8590" font-size="12" text-anchor="middle">{escape(user)}@github: ~$ {escape(command)}</text>"""
-
-
-def summary(report: Report) -> str:
-    repositories = report.public + report.private
-    return (
-        f"{repositories} repos  ({report.public} public · {report.private} private)"
-        f"   ·   {human_size(report.total)} of code   ·   "
-        f"refreshed {report.stamp} UTC"
-    )
-
-
-CELLS = 100  # one cell per percentage point
-CELL_W = 3.6
-CELL_GAP = 0.9
-BAR_X = 196
-SIZE_X = 736
-ROW_STEP = 32
+def label_positions(entries: list[tuple[str, float]]) -> list[float]:
+    """Space the labels evenly, from the left edge of the grid to the right edge."""
+    widths = [
+        max(
+            SWATCH + measure(name, NAME_SIZE),
+            measure(f"{share * 100:.1f}%", SHARE_SIZE, "display"),
+        )
+        for name, share in entries
+    ]
+    gap = (GRID_WIDTH - sum(widths)) / max(len(entries) - 1, 1)
+    if gap < 0:
+        raise ValueError("The language labels do not fit in one row")
+    return [MARGIN + sum(widths[:i]) + gap * i for i in range(len(entries))]
 
 
 def render(report: Report) -> str:
-    languages = report.languages
-    prompt_y = PANEL_TOP + 30
-    header_y = prompt_y + 30
-    rows_top = header_y + 26
-    rule_y = rows_top + len(languages) * ROW_STEP + 10
-    footer_y = rule_y + 26
-    height = footer_y + 22
+    entries = [(language.name, language.share) for language in report.languages]
+    rest = 1 - sum(share for _, share in entries)
+    if rest > 0.0005:
+        entries.append(("Other", rest))
+    shades = [*SHADES[: len(report.languages)], SHADES[-1]]
 
-    parts = [
-        panel_chrome(height, "./lang-stats.sh --by bytes", report.user),
-        prompt_line(prompt_y, "tokei --sort bytes --languages"),
-        f'  <g opacity="1">'
-        f'<text class="column" x="40" y="{header_y}">LANGUAGE</text>'
-        f'<text class="column" x="{BAR_X}" y="{header_y}">SHARE</text>'
-        f'<text class="column" x="{SIZE_X}" y="{header_y}" text-anchor="end">SIZE</text>'
-        f'<text class="column" x="{WIDTH - 40}" y="{header_y}" text-anchor="end">%</text>'
-        f'<line class="rule" x1="40" y1="{header_y + 10}" x2="{WIDTH - 40}" y2="{header_y + 10}"/>'
-        f"{loop_animation(0.05)}</g>",
-    ]
-
-    row_span = 0.72 / max(len(languages), 1)
-    for index, language in enumerate(languages):
-        y = rows_top + index * ROW_STEP
-        start = 0.1 + index * row_span * 0.6
-        baseline = y + 11
-        parts.append(
-            f'  <g opacity="1">'
-            f'<circle cx="45" cy="{baseline - 4}" r="4" fill="{language.color}"/>'
-            f'<text class="name" x="58" y="{baseline}">{escape(language.name)}</text>'
-            f"{loop_animation(start)}</g>"
+    parts = []
+    pixel = 0
+    for count, shade in zip(pixel_counts([share for _, share in entries]), shades):
+        # Pixels fill column by column, so each language is one solid region.
+        squares = "".join(
+            f"M{MARGIN + index // ROWS * PITCH} {GRID_TOP + index % ROWS * PITCH}"
+            f"h{PIXEL}v{PIXEL}h-{PIXEL}z"
+            for index in range(pixel, pixel + count)
         )
-        exact = language.share * CELLS
-        full = int(exact)
-        remainder = exact - full
-        for cell in range(CELLS):
-            x = f"{BAR_X + cell * (CELL_W + CELL_GAP):.2f}"
-            parts.append(
-                f'  <rect x="{x}" y="{y}" width="{CELL_W}" height="14" rx="1.2" '
-                f'fill="#1C222B" opacity="1">{loop_animation(start, 0.01)}</rect>'
-            )
-            if cell > full or (cell == full and remainder < 0.02):
-                continue
-            # the last cell keeps the fraction, so sub-percent shares stay visible
-            width = CELL_W if cell < full else max(CELL_W * remainder, 1.5)
-            delay = start + (cell / CELLS) * row_span * 0.55
-            parts.append(
-                f'  <rect x="{x}" y="{y}" width="{width:.2f}" height="14" rx="1.2" '
-                f'fill="{language.color}" opacity="1">{loop_animation(delay, 0.008)}</rect>'
-            )
+        parts.append(f'<path fill="{shade}" d="{squares}"/>')
+        pixel += count
+
+    label_y = GRID_TOP + ROWS * PITCH + 46
+    for (name, share), shade, x in zip(entries, shades, label_positions(entries)):
         parts.append(
-            f'  <g opacity="1">'
-            f'<text class="key" x="{SIZE_X}" y="{baseline}" text-anchor="end">'
-            f"{human_size(language.size)}</text>"
-            f'<text class="value" x="{WIDTH - 40}" y="{baseline}" text-anchor="end">'
-            f"{language.share * 100:.2f}%</text>"
-            f"{loop_animation(start + row_span * 0.55)}</g>"
+            f'<rect x="{x:.1f}" y="{label_y - 14}" width="13" height="13" fill="{shade}"/>'
+        )
+        parts.append(draw(name, x + SWATCH, label_y, NAME_SIZE, MUTED))
+        parts.append(
+            draw(f"{share * 100:.1f}%", x, label_y + 42, SHARE_SIZE, INK, "display")
         )
 
-    parts.append(
-        f'  <g opacity="1">'
-        f'<line class="rule" x1="40" y1="{rule_y}" x2="{WIDTH - 40}" y2="{rule_y}"/>'
-        f'<text class="muted" x="40" y="{footer_y}">{escape(summary(report))}</text>'
-        f"{loop_animation(0.68)}</g>"
+    repositories = report.public + report.private
+    footer = (
+        f"{human_size(report.total)} of code across {repositories} repositories, "
+        f"updated {report.stamp}"
     )
-
-    body = "\n".join(parts)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}"
-  role="img" aria-labelledby="title description"
-  font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  <title id="title">Hiro's animated language usage panel</title>
-  <desc id="description">A terminal bar chart of language usage measured in bytes.</desc>
-  <defs>
-    <linearGradient id="panel-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#111722"/>
-      <stop offset="1" stop-color="#0D1117"/>
-    </linearGradient>
-    <style>
-      .prompt {{ fill:#7D8590; font-size:12.5px; }}
-      .accent {{ fill:#39D353; }}
-      .name {{ fill:#C9D1D9; font-size:13px; font-weight:650; }}
-      .value {{ fill:#C9D1D9; font-size:12.5px; }}
-      .key {{ fill:#7D8590; font-size:12.5px; }}
-      .muted {{ fill:#7D8590; font-size:11.5px; }}
-      .column {{ fill:#59636E; font-size:10.5px; font-weight:700; letter-spacing:1.1px; }}
-      .rule {{ stroke:#21262D; }}
-    </style>
-  </defs>
-{body}
+    parts.append(draw(footer, MARGIN, HEIGHT - 34, 18, MUTED))
+    description = ", ".join(f"{name} {share * 100:.1f}%" for name, share in entries)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
+<title id="title">Language usage</title>
+<desc id="desc">{description}</desc>
+<rect width="{WIDTH}" height="{HEIGHT}" rx="12" fill="{BACKGROUND}"/>
+{"".join(parts)}
 </svg>
 """
 
@@ -310,23 +232,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--static", action="store_true")
     options = parser.parse_args()
-
-    global ANIMATE
-    ANIMATE = not options.static
 
     config = load_config(
         options.config,
-        {"github_user", "terminal_user", "language_stats_output", "language_stats"},
+        {"github_user", "language_stats_output", "language_stats"},
     )
     settings = config["language_stats"]
-    sizes, colors, public, private = fetch_languages(
+    sizes, public, private = fetch_languages(
         config["github_user"], github_token()
     )
     languages, total = rank_languages(
         sizes,
-        colors,
         set(settings.get("excluded", [])),
         int(settings.get("top", 6)),
     )
@@ -335,8 +252,7 @@ def main() -> None:
         public=public,
         private=private,
         total=total,
-        stamp=time.strftime("%Y-%m-%d", time.gmtime()),
-        user=str(config["terminal_user"]),
+        stamp=datetime.now(JST).strftime("%Y-%m-%d"),
     )
     output = options.out or project_path(str(config["language_stats_output"]))
     output.parent.mkdir(parents=True, exist_ok=True)

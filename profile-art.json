@@ -5,6 +5,7 @@
   "wordmark": "HIRO",
   "portrait_source": "assets/ascii-portrait.svg",
   "portrait_output": "assets/hiro-ascii.svg",
+  "hero_output": "assets/hero.svg",
   "wordmark_output": "assets/wordmark.svg",
   "contributions_output": "assets/contrib-heatmap.svg",
   "tech_stack_output": "assets/tech-stack.svg",
@@ -18,17 +19,12 @@
     "fade_seconds": 0.6,
     "line_seconds": 0.09
   },
-  "contribution_animation": {
-    "duration_seconds": 15.0,
-    "fade_start_seconds": 12.8,
-    "fade_seconds": 0.6,
-    "sweep_seconds": 3.6,
-    "cell_seconds": 0.55
-  },
+  "contribution_years": [2026, 2027],
   "language_stats_output": "assets/lang-stats.svg",
   "language_stats": {
     "top": 6,
     "excluded": [
+      "IL Assembly",
       "Jupyter Notebook",
       "Yacc"
     ]
