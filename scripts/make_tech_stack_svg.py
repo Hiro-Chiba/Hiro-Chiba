@@ -8,6 +8,20 @@ import time
 import urllib.request
 
 from lettering import draw, measure
+from panel import (
+    BODY_BOTTOM,
+    BODY_TOP,
+    CAP,
+    INK,
+    MARGIN,
+    META,
+    MUTED,
+    NAME,
+    RIGHT,
+    RULE,
+    frame,
+    heading,
+)
 from profile_art_config import load_config, project_path
 
 ICON_URL = "https://cdn.jsdelivr.net/npm/simple-icons@{version}/icons/{slug}.svg"
@@ -16,16 +30,20 @@ SIMPLE_ICONS_VERSION = "16.28.0"
 ICON_VERSIONS = {"amazonwebservices": "14.15.0"}
 ICON_FETCH_ATTEMPTS = 3
 
-BACKGROUND, INK, MUTED, RULE, ACCENT = (
-    "#0D1117",
-    "#F0F6FC",
-    "#9AA4AF",
-    "#262D36",
-    "#2F81FF",
-)
-WIDTH, MARGIN, ITEMS_X = 1200, 48, 236
-ROW_HEIGHT, TEXT_SIZE, ICON_SIZE, GAP = 92, 27, 26, 32
+ACCENT = "#2F81FF"
+ITEMS_X = 220
 LOOP = 15.0
+
+# Icons are sized by the area of their drawing, since wide marks look small when
+# they are fitted to the same square. The rest fill the whole 24 unit box.
+ICON_SIZE, ICON_SLOT = 22, 28
+DRAWN_AREA = {
+    "tailwindcss": (0, 4.8, 24, 19.2),
+    "php": (0, 5.69, 24, 18.31),
+    "mysql": (14.2, 3.9, 24, 13.5),
+    "amazonwebservices": (0, 4.82, 24, 19.18),
+    "docker": (0, 3.39, 24, 20.61),
+}
 
 ROWS = (
     (
@@ -78,55 +96,74 @@ def fetch_icon_path(slug: str) -> str:
     match = re.search(r'<path d="([^"]+)"', svg)
     if not match:
         raise ValueError(f"Simple Icons path not found for {slug}")
-    return match.group(1)
+    path = match.group(1)
+    if slug == "mysql":
+        # Keep the dolphin. The wordmark under it is unreadable at this size.
+        parts = re.findall(r"[Mm][^Zz]*[Zz]", path)
+        # Its start is relative to the wordmark, so it is given in absolute terms.
+        dolphin = re.sub(r"^m[^a-z]+", "M23.224 11.311", parts[-1])
+        path = parts[0] + dolphin
+    return path
 
 
-def icon(slug: str, x: float, y: float, order: int, count: int) -> str:
+def icon(slug: str, x: float, middle: float, order: int, count: int) -> str:
     """An icon that turns blue for a moment, one after another."""
+    left, top, right, bottom = DRAWN_AREA.get(slug, (0, 0, 24, 24))
+    width, height = right - left, bottom - top
+    scale = min(ICON_SIZE / (width * height) ** 0.5, ICON_SLOT / width)
+    icon_x = x + ICON_SLOT / 2 - (left + width / 2) * scale
+    icon_y = middle - (top + height / 2) * scale
     hit = 0.05 + 0.8 * order / count
     return (
-        f'<path transform="translate({x:.1f} {y:.1f}) scale({ICON_SIZE / 24:.4f})" '
+        f'<path transform="translate({icon_x:.1f} {icon_y:.1f}) scale({scale:.4f})" '
         f'fill="{INK}" d="{fetch_icon_path(slug)}">'
-        f'<animate class="hit" attributeName="fill" '
+        f'<animate attributeName="fill" '
         f'values="{INK};{INK};{ACCENT};{INK};{INK}" '
         f'keyTimes="0;{hit:.4f};{hit + 0.005:.4f};{hit + 0.09:.4f};1" '
         f'dur="{LOOP:g}s" repeatCount="indefinite"/></path>'
     )
 
 
+def column_positions() -> list[float]:
+    """Share one set of columns across rows, reaching the right edge."""
+    columns = max(len(items) for _, items in ROWS)
+    widths = [
+        max(
+            ICON_SLOT + 10 + measure(items[column][0], NAME)
+            for _, items in ROWS
+            if column < len(items)
+        )
+        for column in range(columns)
+    ]
+    gap = (RIGHT - ITEMS_X - sum(widths)) / (columns - 1)
+    if gap < 12:
+        raise ValueError("The technologies do not fit in one row")
+    return [ITEMS_X + sum(widths[:i]) + gap * i for i in range(columns)]
+
+
 def main() -> None:
     config = load_config(required={"tech_stack_output"})
     count = sum(len(items) for _, items in ROWS)
-    height = ROW_HEIGHT * len(ROWS) + 24
-    parts = []
+    positions = column_positions()
+    # The first capitals touch the top of the body, and the last baseline its bottom.
+    first = BODY_TOP + NAME * CAP
+    step = (BODY_BOTTOM - first) / (len(ROWS) - 1)
+    parts = [heading("Stack", f"{count} languages, frameworks, and tools")]
     order = 0
     for index, (label, items) in enumerate(ROWS):
-        top = 12 + index * ROW_HEIGHT
-        baseline = top + ROW_HEIGHT / 2 + 9
+        baseline = first + index * step
+        middle = baseline - NAME * CAP / 2
         if index:
-            parts.append(
-                f'<path d="M{MARGIN} {top}H{WIDTH - MARGIN}" stroke="{RULE}"/>'
-            )
-        parts.append(draw(label, MARGIN, baseline, 22, MUTED))
-        x = float(ITEMS_X)
-        for name, slug in items:
-            parts.append(icon(slug, x, baseline - 22.5, order, count))
-            x += ICON_SIZE + 11
-            parts.append(draw(name, x, baseline, TEXT_SIZE, INK))
-            x += measure(name, TEXT_SIZE) + GAP
+            rule_y = middle - step / 2
+            parts.append(f'<path d="M{MARGIN} {rule_y:.1f}H{RIGHT}" stroke="{RULE}"/>')
+        parts.append(draw(label, MARGIN, baseline, META, MUTED))
+        for (name, slug), x in zip(items, positions):
+            parts.append(icon(slug, x, middle, order, count))
+            parts.append(draw(name, x + ICON_SLOT + 10, baseline, NAME, INK))
             order += 1
-        if x - GAP > WIDTH - MARGIN:
-            raise ValueError(f"The {label} row is too wide")
     names = ", ".join(name for _, items in ROWS for name, _ in items)
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" aria-labelledby="title desc">
-<title id="title">Technologies I use</title>
-<desc id="desc">{names}</desc>
-<rect width="{WIDTH}" height="{height}" rx="12" fill="{BACKGROUND}"/>
-{"".join(parts)}
-</svg>
-"""
     output = project_path(str(config["tech_stack_output"]))
-    output.write_text(svg, encoding="utf-8")
+    output.write_text(frame("Technologies I use", names, "".join(parts)), "utf-8")
     print(f"wrote {output} ({output.stat().st_size} bytes)")
 
 
