@@ -15,20 +15,32 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from lettering import draw, measure
+from panel import (
+    COLUMNS,
+    FIGURE,
+    FIGURE_Y,
+    HEADING_Y,
+    INK,
+    LABEL_Y,
+    MARGIN,
+    MUTED,
+    PIXEL,
+    RIGHT,
+    ROWS,
+    SMALL,
+    frame,
+    heading,
+    pixels,
+)
 from profile_art_config import DEFAULT_CONFIG, load_config, project_path
 
 GRAPHQL_URL = "https://api.github.com/graphql"
 FETCH_ATTEMPTS = 3
 REPOSITORY_PAGE = 100
 
-BACKGROUND, INK, MUTED = "#0D1117", "#F0F6FC", "#9AA4AF"
 # Ordered from most to least used. The last shade is for everything else.
 SHADES = ("#2F81FF", "#74ADFF", "#B5D3FF", "#F0F6FC", "#A9B4C0", "#6E7985", "#39424D")
-WIDTH, HEIGHT, MARGIN = 1200, 372, 48
-COLUMNS, ROWS, PITCH, PIXEL = 92, 12, 12, 9
-GRID_TOP = 48
-GRID_WIDTH = (COLUMNS - 1) * PITCH + PIXEL
-NAME_SIZE, SHARE_SIZE, SWATCH = 20, 34, 22
+SWATCH = 14
 JST = timezone(timedelta(hours=9))
 
 QUERY = """
@@ -156,28 +168,28 @@ def rank_languages(
 
 
 def pixel_counts(shares: list[float]) -> list[int]:
-    """Split the grid by share, giving leftover pixels to the largest remainders."""
-    pixels = COLUMNS * ROWS
-    exact = [share * pixels for share in shares]
+    """Split the strip by share, giving leftover pixels to the largest remainders."""
+    cells = COLUMNS * ROWS
+    exact = [share * cells for share in shares]
     counts = [int(value) for value in exact]
     by_remainder = sorted(
         range(len(exact)), key=lambda i: exact[i] - counts[i], reverse=True
     )
-    for index in by_remainder[: pixels - sum(counts)]:
+    for index in by_remainder[: cells - sum(counts)]:
         counts[index] += 1
     return counts
 
 
 def label_positions(entries: list[tuple[str, float]]) -> list[float]:
-    """Space the labels evenly, from the left edge of the grid to the right edge."""
+    """Space the labels evenly, from the left edge of the strip to the right edge."""
     widths = [
         max(
-            SWATCH + measure(name, NAME_SIZE),
-            measure(f"{share * 100:.1f}%", SHARE_SIZE, "display"),
+            SWATCH + measure(name, SMALL),
+            measure(f"{share * 100:.1f}%", FIGURE, "display"),
         )
         for name, share in entries
     ]
-    gap = (GRID_WIDTH - sum(widths)) / max(len(entries) - 1, 1)
+    gap = (RIGHT - MARGIN - sum(widths)) / max(len(entries) - 1, 1)
     if gap < 0:
         raise ValueError("The language labels do not fit in one row")
     return [MARGIN + sum(widths[:i]) + gap * i for i in range(len(entries))]
@@ -190,42 +202,32 @@ def render(report: Report) -> str:
         entries.append(("Other", rest))
     shades = [*SHADES[: len(report.languages)], SHADES[-1]]
 
-    parts = []
-    pixel = 0
+    repositories = report.public + report.private
+    note = f"{human_size(report.total)} of code across {repositories} repositories"
+    updated = f"Updated {report.stamp}"
+    parts = [
+        heading("Languages", note),
+        draw(updated, RIGHT - measure(updated, SMALL), HEADING_Y, SMALL, MUTED),
+    ]
+    first = 0
     for count, shade in zip(pixel_counts([share for _, share in entries]), shades):
         # Pixels fill column by column, so each language is one solid region.
-        squares = "".join(
-            f"M{MARGIN + index // ROWS * PITCH} {GRID_TOP + index % ROWS * PITCH}"
-            f"h{PIXEL}v{PIXEL}h-{PIXEL}z"
-            for index in range(pixel, pixel + count)
-        )
-        parts.append(f'<path fill="{shade}" d="{squares}"/>')
-        pixel += count
+        cells = [divmod(index, ROWS) for index in range(first, first + count)]
+        parts.append(pixels(cells, shade))
+        first += count
 
-    label_y = GRID_TOP + ROWS * PITCH + 46
     for (name, share), shade, x in zip(entries, shades, label_positions(entries)):
         parts.append(
-            f'<rect x="{x:.1f}" y="{label_y - 14}" width="13" height="13" fill="{shade}"/>'
+            f'<rect x="{x:.1f}" y="{LABEL_Y - 9.5:.1f}" width="{PIXEL}" '
+            f'height="{PIXEL}" fill="{shade}"/>'
         )
-        parts.append(draw(name, x + SWATCH, label_y, NAME_SIZE, MUTED))
+        parts.append(draw(name, x + SWATCH, LABEL_Y, SMALL, MUTED))
         parts.append(
-            draw(f"{share * 100:.1f}%", x, label_y + 42, SHARE_SIZE, INK, "display")
+            draw(f"{share * 100:.1f}%", x, FIGURE_Y, FIGURE, INK, "display")
         )
 
-    repositories = report.public + report.private
-    footer = (
-        f"{human_size(report.total)} of code across {repositories} repositories, "
-        f"updated {report.stamp}"
-    )
-    parts.append(draw(footer, MARGIN, HEIGHT - 34, 18, MUTED))
     description = ", ".join(f"{name} {share * 100:.1f}%" for name, share in entries)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
-<title id="title">Language usage</title>
-<desc id="desc">{description}</desc>
-<rect width="{WIDTH}" height="{HEIGHT}" rx="12" fill="{BACKGROUND}"/>
-{"".join(parts)}
-</svg>
-"""
+    return frame("Language usage", description, "".join(parts))
 
 
 def main() -> None:

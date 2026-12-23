@@ -14,14 +14,32 @@ import urllib.request
 from pathlib import Path
 
 from lettering import draw, measure
+from panel import (
+    BODY_BOTTOM,
+    BODY_TOP,
+    CAP,
+    COLUMNS,
+    HEADING_Y,
+    INK,
+    MARGIN,
+    MUTED,
+    NAME,
+    PITCH,
+    PIXEL,
+    RIGHT,
+    SMALL,
+    STRIP_HEIGHT,
+    frame,
+    heading,
+    pixels,
+)
 from profile_art_config import DEFAULT_CONFIG, load_config, project_path
 
-BACKGROUND, INK, MUTED = "#0D1117", "#F0F6FC", "#9AA4AF"
 IDLE, UPCOMING = "#202832", "#12171E"
 LEVELS = ("#12408C", "#1F66D6", "#4A97FF", "#8CC2FF")
-WIDTH, HEIGHT, MARGIN = 1200, 232, 48
-PIXEL, GRID_TOP = 8, 100
-YEAR_SIZE, TOTAL_SIZE, MONTH_SIZE = 34, 18, 15
+# Years sit above the strip and months below it, filling the body exactly.
+YEAR_Y, MONTH_Y = BODY_TOP + NAME * CAP, BODY_BOTTOM
+STRIP_TOP = (YEAR_Y + MONTH_Y - SMALL * CAP - STRIP_HEIGHT) / 2
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -63,15 +81,15 @@ def legend() -> str:
     """The key, set flush with the right edge of the strip."""
     step = PIXEL + 4
     parts = []
-    x = float(WIDTH - MARGIN)
+    x = float(RIGHT)
     for text, shades in (("More", LEVELS[::-1]), ("Less", ()), ("No activity", (IDLE,))):
-        x -= measure(text, MONTH_SIZE)
-        parts.append(draw(text, x, 76, MONTH_SIZE, MUTED))
+        x -= measure(text, SMALL)
+        parts.append(draw(text, x, HEADING_Y, SMALL, MUTED))
         x -= 6
         for shade in shades:
             x -= step
             parts.append(
-                f'<rect x="{x + 2:.1f}" y="67" width="{PIXEL}" height="{PIXEL}" '
+                f'<rect x="{x + 2:.1f}" y="{HEADING_Y - 9.5:.1f}" width="{PIXEL}" height="{PIXEL}" '
                 f'fill="{shade}"/>'
             )
         x -= 6 if text == "More" else 18
@@ -81,17 +99,15 @@ def legend() -> str:
 def render(days: dict[str, dict], years: list[int], today: dt.date) -> str:
     first, last = dt.date(years[0], 1, 1), dt.date(years[-1], 12, 31)
     start = first - dt.timedelta(days=(first.weekday() + 1) % 7)  # weeks open on Sunday
-    weeks = (last - start).days // 7 + 1
-    pitch = (WIDTH - 2 * MARGIN - PIXEL) / (weeks - 1)
+    if (last - start).days // 7 >= COLUMNS:
+        raise ValueError(f"The strip holds {COLUMNS} weeks, which is two years")
 
     limits = level_limits(days)
-    squares: dict[str, list[str]] = {}
+    cells: dict[str, list[tuple[int, int]]] = {}
     labels = []
     for offset in range((last - first).days + 1):
         date = first + dt.timedelta(days=offset)
         week, weekday = divmod((date - start).days, 7)
-        x = MARGIN + week * pitch
-        y = GRID_TOP + weekday * pitch
         count = int(days.get(date.isoformat(), {}).get("count", 0))
         if date > today:
             shade = UPCOMING
@@ -99,39 +115,32 @@ def render(days: dict[str, dict], years: list[int], today: dt.date) -> str:
             shade = IDLE
         else:
             shade = LEVELS[bisect.bisect_left(limits, count)]
-        squares.setdefault(shade, []).append(
-            f"M{x:.1f} {y:.1f}h{PIXEL}v{PIXEL}h-{PIXEL}z"
-        )
+        cells.setdefault(shade, []).append((week, weekday))
         if date.day != 1:
             continue
         # A month is named over its first full week, but the strip starts flush left.
-        label_x = x if weekday == 0 or date == first else x + pitch
-        labels.append(
-            draw(date.strftime("%b"), label_x, GRID_TOP + 7 * pitch + 22, MONTH_SIZE, MUTED)
-        )
+        column = week if weekday == 0 or date == first else week + 1
+        x = MARGIN + column * PITCH
+        labels.append(draw(date.strftime("%b"), x, MONTH_Y, SMALL, MUTED))
         if date.month == 1:
-            labels.append(draw(str(date.year), label_x, 76, YEAR_SIZE, INK, "display"))
-            if date <= today:
-                total = sum(
-                    int(day["count"])
-                    for key, day in days.items()
-                    if key.startswith(f"{date.year}-") and key <= today.isoformat()
-                )
-                total_x = label_x + measure(str(date.year), YEAR_SIZE, "display") + 16
-                labels.append(
-                    draw(f"{total:,} contributions", total_x, 76, TOTAL_SIZE, MUTED)
-                )
+            labels.append(draw(str(date.year), x, YEAR_Y, NAME, INK, "display"))
 
-    grid = "".join(
-        f'<path fill="{shade}" d="{"".join(path)}"/>' for shade, path in squares.items()
+    strip = "".join(pixels(group, shade, STRIP_TOP) for shade, group in cells.items())
+    year = min(today.year, years[-1])
+    total = sum(
+        int(day["count"])
+        for key, day in days.items()
+        if key.startswith(f"{year}-") and key <= today.isoformat()
     )
     span = " and ".join(str(year) for year in years)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">GitHub contributions in {span}</title>
-<rect width="{WIDTH}" height="{HEIGHT}" rx="12" fill="{BACKGROUND}"/>
-{grid}{"".join(labels)}{legend()}
-</svg>
-"""
+    return frame(
+        f"GitHub contributions in {span}",
+        "One square per day, brighter on busier days.",
+        heading("Contributions", f"{total:,} in {year}")
+        + strip
+        + "".join(labels)
+        + legend(),
+    )
 
 
 def main() -> None:

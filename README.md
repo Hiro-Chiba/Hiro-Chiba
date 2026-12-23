@@ -14,7 +14,7 @@ A terminal file browser that previews code, images, and PDFs next to your files,
 cargo install fileview --locked
 ```
 
-<br clear="both">
+<br clear="both"><br>
 
 <a href="https://github.com/Hiro-Chiba/tomatui"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" align="right" width="56%" alt="tomatui counting down a focus session" /></a>
 
@@ -36,9 +36,9 @@ cargo install tomatui --locked
 
 **[probity](https://github.com/nizos/probity)** brings the same discipline to Claude Code, Codex, and GitHub Copilot CLI. I work on agent support and rule matching, with [15 merged pull requests](https://github.com/nizos/probity/pulls?q=is%3Apr+is%3Amerged+author%3AHiro-Chiba) so far.
 
-<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/contrib-heatmap.svg" width="100%" alt="GitHub contributions in 2026 and 2027" />
+## At a glance
 
-## Stack
+<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/contrib-heatmap.svg" width="100%" alt="GitHub contributions in 2026 and 2027" />
 
 <img src="./assets/tech-stack.svg" width="100%" alt="TypeScript, JavaScript, PHP, Next.js, React, Tailwind CSS, Laravel, PostgreSQL, MySQL, Git, GitHub Actions, Docker, AWS, Python, and Rust" />
 
