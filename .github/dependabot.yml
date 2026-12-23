@@ -10,10 +10,3 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: pip
-    directory: /scripts
-    schedule:
-      interval: monthly
-      timezone: Asia/Tokyo
-    commit-message:
-      prefix: chore
