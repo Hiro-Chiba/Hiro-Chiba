@@ -1,41 +1,48 @@
-<div align="center">
+<img src="./assets/hero.svg" width="100%" alt="Hiro Chiba. Full-stack engineer who also builds terminal tools in Rust. Beside the name, an ASCII portrait assembles itself." />
 
-<h3><code>hiro@github ~ $ whoami</code></h3>
+I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in TypeScript, React, and Laravel. Outside work I publish command-line tools in Rust and contribute to open source guardrails for AI coding agents. I also study electrical engineering.
 
-<p><code>Full-Stack Engineer Intern | SaaS Startup in Japan</code></p>
+## Tools I built
 
-<table>
-<tr>
-<td valign="top"><img src="./assets/hiro-ascii.svg" width="370" alt="Hiro Chiba in ASCII" /></td>
-<td valign="top"><img src="./assets/wordmark.svg" width="490" alt="HIRO in animated 3D ASCII" /></td>
-</tr>
-</table>
+<a href="https://github.com/Hiro-Chiba/fileview"><img src="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" align="right" width="56%" alt="fileview browsing a project with file previews" /></a>
 
-<br>
-<br>
+### [fileview](https://github.com/Hiro-Chiba/fileview)
 
-<h3><code>hiro@github ~ $ ./contributions.sh</code></h3>
+A terminal file browser that previews code, images, and PDFs next to your files, with Git status and project search. It needs no configuration.
 
-<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/contrib-heatmap.svg" width="860" alt="Hiro's animated GitHub contribution graph" />
+```sh
+cargo install fileview --locked
+```
 
-<br>
-<br>
+<br clear="both">
 
-<h3><code>hiro@github ~ $ ./stack-map.sh</code></h3>
+<a href="https://github.com/Hiro-Chiba/tomatui"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" align="right" width="56%" alt="tomatui counting down a focus session" /></a>
 
-<img src="./assets/tech-stack.svg" width="860" alt="Hiro's animated technology stack" />
+### [tomatui](https://github.com/Hiro-Chiba/tomatui)
 
-<br>
-<br>
+A Pomodoro timer that sits beside your editor, either as a big clock or a single line. Focus history stays on your machine.
 
-<h3><code>hiro@github ~ $ ./lang-stats.sh</code></h3>
+```sh
+cargo install tomatui --locked
+```
 
-<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/lang-stats.svg" width="860" alt="Hiro's animated language usage panel" />
+<br clear="both">
 
-<br>
-<br>
+## Open source
 
-</div>
+**[Ix](https://github.com/ix-infrastructure/Ix)** maps a codebase into a graph that people and AI agents can query. I work on call and import resolution across TypeScript, PHP, and Rust, and on the reliability of its CLI and MCP server, with [more than 50 merged pull requests](https://github.com/ix-infrastructure/Ix/pulls?q=is%3Apr+is%3Amerged+author%3AHiro-Chiba).
+
+**[tdd-guard](https://github.com/nizos/tdd-guard)** enforces test-driven development for Claude Code. I built its JUnit 5 reporter and maintain the RSpec and Minitest ones, across [more than 30 merged pull requests](https://github.com/nizos/tdd-guard/pulls?q=is%3Apr+is%3Amerged+author%3AHiro-Chiba).
+
+**[probity](https://github.com/nizos/probity)** brings the same discipline to Claude Code, Codex, and GitHub Copilot CLI. I work on agent support and rule matching, with [15 merged pull requests](https://github.com/nizos/probity/pulls?q=is%3Apr+is%3Amerged+author%3AHiro-Chiba) so far.
+
+<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/contrib-heatmap.svg" width="100%" alt="GitHub contributions in 2026 and 2027" />
+
+## Stack
+
+<img src="./assets/tech-stack.svg" width="100%" alt="TypeScript, JavaScript, PHP, Next.js, React, Tailwind CSS, Laravel, PostgreSQL, MySQL, Git, GitHub Actions, Docker, AWS, Python, and Rust" />
+
+<img src="https://raw.githubusercontent.com/Hiro-Chiba/Hiro-Chiba/assets-bot/lang-stats.svg" width="100%" alt="Language usage across my repositories" />
 
 <!-- Legacy Tech Stack design. Kept for possible restoration.
 
