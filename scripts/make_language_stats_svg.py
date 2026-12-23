@@ -16,6 +16,7 @@ from pathlib import Path
 
 from lettering import draw, measure
 from panel import (
+    BODY_TOP,
     COLUMNS,
     FIGURE,
     FIGURE_Y,
@@ -24,10 +25,12 @@ from panel import (
     LABEL_Y,
     MARGIN,
     MUTED,
+    PITCH,
     PIXEL,
     RIGHT,
     ROWS,
     SMALL,
+    STRIP_HEIGHT,
     frame,
     heading,
     pixels,
@@ -41,6 +44,7 @@ REPOSITORY_PAGE = 100
 # Ordered from most to least used. The last shade is for everything else.
 SHADES = ("#2F81FF", "#74ADFF", "#B5D3FF", "#F0F6FC", "#A9B4C0", "#6E7985", "#39424D")
 SWATCH = 14
+LIGHT_WIDTH, LIGHT_LOOP, LIGHT_PASS = 300, 9.0, 0.6
 JST = timezone(timedelta(hours=9))
 
 QUERY = """
@@ -195,6 +199,30 @@ def label_positions(entries: list[tuple[str, float]]) -> list[float]:
     return [MARGIN + sum(widths[:i]) + gap * i for i in range(len(entries))]
 
 
+def passing_light() -> str:
+    """A soft light that crosses the strip, then rests before the next pass."""
+    # The clip keeps the light on the pixels, so the gaps stay dark.
+    squares = "".join(
+        f"M{MARGIN + column * PITCH:.1f} {BODY_TOP + row * PITCH:.1f}"
+        f"h{PIXEL}v{PIXEL}h-{PIXEL}z"
+        for column in range(COLUMNS)
+        for row in range(ROWS)
+    )
+    start, end = MARGIN - LIGHT_WIDTH, RIGHT
+    return (
+        "<style>@media (prefers-reduced-motion:reduce){.light{display:none}}</style>"
+        f'<defs><clipPath id="strip"><path d="{squares}"/></clipPath>'
+        '<linearGradient id="glow"><stop offset="0" stop-color="#FFF" stop-opacity="0"/>'
+        '<stop offset=".5" stop-color="#FFF" stop-opacity=".6"/>'
+        '<stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient></defs>'
+        f'<g class="light" clip-path="url(#strip)"><rect x="{start}" y="{BODY_TOP}" '
+        f'width="{LIGHT_WIDTH}" height="{STRIP_HEIGHT:.1f}" fill="url(#glow)">'
+        f'<animate attributeName="x" values="{start};{end};{end}" '
+        f'keyTimes="0;{LIGHT_PASS};1" dur="{LIGHT_LOOP:g}s" repeatCount="indefinite"/>'
+        "</rect></g>"
+    )
+
+
 def render(report: Report) -> str:
     entries = [(language.name, language.share) for language in report.languages]
     rest = 1 - sum(share for _, share in entries)
@@ -215,6 +243,7 @@ def render(report: Report) -> str:
         cells = [divmod(index, ROWS) for index in range(first, first + count)]
         parts.append(pixels(cells, shade))
         first += count
+    parts.append(passing_light())
 
     for (name, share), shade, x in zip(entries, shades, label_positions(entries)):
         parts.append(
