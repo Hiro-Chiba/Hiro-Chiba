@@ -19,7 +19,7 @@ GROUPS = 26
 LOOP = 20.0
 HOLD_END, ARRIVAL_START, ARRIVAL_END = 8.0, 9.0, 17.5
 RAMP = " .,:;irsXA253hMHG#"
-ROLE = ("Full-stack engineer who also", "builds terminal tools in Rust.")
+ROLE = ("Full-stack engineer who also", "builds developer tools.")
 
 
 def arrival_groups(rows) -> list[list[list[int]]]:

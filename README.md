@@ -1,6 +1,6 @@
-<img src="./assets/hero.svg" width="100%" alt="Hiro Chiba. Full-stack engineer who also builds terminal tools in Rust. Beside the name, an ASCII portrait assembles itself." />
+<img src="./assets/hero.svg" width="100%" alt="Hiro Chiba. Full-stack engineer who also builds developer tools. Beside the name, an ASCII portrait assembles itself." />
 
-I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in TypeScript, React, and Laravel. Outside work I publish command-line tools in Rust and contribute to open source guardrails for AI coding agents. I also study electrical engineering.
+I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in TypeScript, React, and Laravel. Outside work I build command-line tools and contribute to open source tooling for AI coding agents. I also study electrical engineering.
 
 ## Tools I built
 
