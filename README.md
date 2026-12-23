@@ -1,6 +1,6 @@
-<img src="./assets/hero.svg" width="100%" alt="Hiro Chiba. Full-stack engineer who also builds terminal tools in Rust. Beside the name, an ASCII portrait assembles itself." />
+<img src="./assets/hero.svg" width="100%" alt="Hiro Chiba. Full-stack engineer who also builds developer tools. Beside the name, an ASCII portrait assembles itself." />
 
-I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in TypeScript, React, and Laravel. Outside work I publish command-line tools in Rust and contribute to open source guardrails for AI coding agents. I also study electrical engineering.
+I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in TypeScript, React, and Laravel. Outside work I build command-line tools and contribute to open source tooling for AI coding agents. I also study electrical engineering.
 
 ## Tools I built
 
@@ -10,9 +10,7 @@ I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in Typ
 
 A terminal file browser that previews code, images, and PDFs next to your files, with Git status and project search. It needs no configuration.
 
-```sh
-cargo install fileview --locked
-```
+`cargo install fileview --locked`
 
 <br clear="both"><br>
 
@@ -22,9 +20,7 @@ cargo install fileview --locked
 
 A Pomodoro timer that sits beside your editor, either as a big clock or a single line. Focus history stays on your machine.
 
-```sh
-cargo install tomatui --locked
-```
+`cargo install tomatui --locked`
 
 <br clear="both">
 
