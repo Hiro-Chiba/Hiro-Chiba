@@ -25,7 +25,7 @@ from panel import (
 from profile_art_config import load_config, project_path
 
 ICON_URL = "https://cdn.jsdelivr.net/npm/simple-icons@{version}/icons/{slug}.svg"
-SIMPLE_ICONS_VERSION = "16.28.0"
+SIMPLE_ICONS_VERSION = "16.41.0"
 # Simple Icons dropped the AWS mark in later releases.
 ICON_VERSIONS = {"amazonwebservices": "14.15.0"}
 ICON_FETCH_ATTEMPTS = 3
@@ -42,7 +42,7 @@ DRAWN_AREA = {
     "php": (0, 5.69, 24, 18.31),
     "mysql": (14.2, 3.9, 24, 13.5),
     "amazonwebservices": (0, 4.82, 24, 19.18),
-    "docker": (0, 3.39, 24, 20.61),
+    "docker": (0, 5, 24, 19),
 }
 
 ROWS = (
