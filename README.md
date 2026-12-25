@@ -4,17 +4,13 @@ I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in Typ
 
 ## Tools I built
 
-<a href="https://github.com/Hiro-Chiba/fileview"><img src="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" align="right" width="56%" alt="fileview browsing a project with file previews" /></a>
-
 ### [fileview](https://github.com/Hiro-Chiba/fileview)
 
 A terminal file browser that previews code, images, and PDFs next to your files, with Git status and project search. It needs no configuration.
 
 `cargo install fileview --locked`
 
-<br clear="both"><br>
-
-<a href="https://github.com/Hiro-Chiba/tomatui"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" align="right" width="56%" alt="tomatui counting down a focus session" /></a>
+<a href="https://github.com/Hiro-Chiba/fileview"><img src="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" width="560" alt="fileview browsing a project with file previews" /></a>
 
 ### [tomatui](https://github.com/Hiro-Chiba/tomatui)
 
@@ -22,7 +18,7 @@ A Pomodoro timer that sits beside your editor, either as a big clock or a single
 
 `cargo install tomatui --locked`
 
-<br clear="both">
+<a href="https://github.com/Hiro-Chiba/tomatui"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" width="560" alt="tomatui counting down a focus session" /></a>
 
 ## Open source
 
