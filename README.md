@@ -6,19 +6,19 @@ I work as a full-stack engineer intern at a SaaS startup in Japan, mostly in Typ
 
 ### [fileview](https://github.com/Hiro-Chiba/fileview)
 
+<a href="https://github.com/Hiro-Chiba/fileview"><picture><source media="(max-width: 1011px)" srcset="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" width="100%"><img src="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" align="right" width="56%" alt="fileview browsing a project with file previews" /></picture></a>
+
 A terminal file browser that previews code, images, and PDFs next to your files, with Git status and project search. It needs no configuration.
 
-`cargo install fileview --locked`
-
-<a href="https://github.com/Hiro-Chiba/fileview"><img src="https://raw.githubusercontent.com/Hiro-Chiba/fileview/HEAD/assets/demo.gif" width="560" alt="fileview browsing a project with file previews" /></a>
+`cargo install fileview --locked`<br clear="both">
 
 ### [tomatui](https://github.com/Hiro-Chiba/tomatui)
 
+<a href="https://github.com/Hiro-Chiba/tomatui"><picture><source media="(max-width: 1011px)" srcset="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" width="100%"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" align="right" width="56%" alt="tomatui counting down a focus session" /></picture></a>
+
 A Pomodoro timer that sits beside your editor, either as a big clock or a single line. Focus history stays on your machine.
 
-`cargo install tomatui --locked`
-
-<a href="https://github.com/Hiro-Chiba/tomatui"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" width="560" alt="tomatui counting down a focus session" /></a>
+`cargo install tomatui --locked`<br clear="both">
 
 ## Open source
 
