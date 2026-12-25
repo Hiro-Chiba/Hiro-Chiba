@@ -24,6 +24,16 @@ A Pomodoro timer that sits beside your editor, either as a big clock or a single
 
 <a href="https://github.com/Hiro-Chiba/tomatui"><picture><source media="(min-width: 1012px)" srcset="./assets/blank.svg" width="1"><img src="https://raw.githubusercontent.com/Hiro-Chiba/tomatui/HEAD/assets/demo.gif" width="100%" alt="tomatui counting down a focus session" /></picture></a><br clear="both">
 
+<a href="https://github.com/Hiro-Chiba/prlane" aria-label="prlane"><picture><source media="(min-width: 1012px)" srcset="https://raw.githubusercontent.com/Hiro-Chiba/prlane/HEAD/assets/demo.gif" width="56%"><img src="./assets/blank.svg" align="right" alt="" /></picture></a>
+
+### [prlane](https://github.com/Hiro-Chiba/prlane)
+
+A kanban board for your own GitHub pull requests. It checks every five seconds, and cards slide to their new lane when something changes.
+
+`cargo install prlane --locked`
+
+<a href="https://github.com/Hiro-Chiba/prlane"><picture><source media="(min-width: 1012px)" srcset="./assets/blank.svg" width="1"><img src="https://raw.githubusercontent.com/Hiro-Chiba/prlane/HEAD/assets/demo.gif" width="100%" alt="prlane sliding pull request cards to their next lane" /></picture></a><br clear="both">
+
 ## Open source
 
 **[Ix](https://github.com/ix-infrastructure/Ix)** maps a codebase into a graph that people and AI agents can query. I work on call and import resolution across TypeScript, PHP, and Rust, and on the reliability of its CLI and MCP server, with [more than 50 merged pull requests](https://github.com/ix-infrastructure/Ix/pulls?q=is%3Apr+is%3Amerged+author%3AHiro-Chiba).
